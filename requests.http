@@ -1,0 +1,336 @@
+@baseUrl = http://localhost:3000
+
+### Create a film
+# @name createFilm
+POST {{baseUrl}}/films
+Content-Type: application/json
+
+{
+  "title": "Interstellar",
+  "durationMinutes": 169,
+  "releaseYear": 2014
+}
+
+### List films
+GET {{baseUrl}}/films
+
+### Get a film
+GET {{baseUrl}}/films/{{createFilm.response.body.$.id}}
+
+### Update a film
+PATCH {{baseUrl}}/films/{{createFilm.response.body.$.id}}
+Content-Type: application/json
+
+{
+  "title": "Interstellar (IMAX)"
+}
+
+### Invalid film update (400)
+PATCH {{baseUrl}}/films/{{createFilm.response.body.$.id}}
+Content-Type: application/json
+
+{
+  "durationMinutes": "long"
+}
+
+### Update an unknown film (404)
+PATCH {{baseUrl}}/films/{{$guid}}
+Content-Type: application/json
+
+{
+  "title": "Missing film"
+}
+
+### Get an unknown film (404)
+GET {{baseUrl}}/films/{{$guid}}
+
+### Invalid film create (400)
+POST {{baseUrl}}/films
+Content-Type: application/json
+
+{
+  "title": "",
+  "durationMinutes": 0,
+  "releaseYear": "2014"
+}
+
+### Create an unused film for the successful delete example
+# @name createUnusedFilm
+POST {{baseUrl}}/films
+Content-Type: application/json
+
+{
+  "title": "Film without showings",
+  "durationMinutes": 90,
+  "releaseYear": 2020
+}
+
+### Delete a film with no showings (204)
+DELETE {{baseUrl}}/films/{{createUnusedFilm.response.body.$.id}}
+
+### Delete an unknown film (404)
+DELETE {{baseUrl}}/films/{{$guid}}
+
+### Create a hall
+# @name createHall
+POST {{baseUrl}}/halls
+Content-Type: application/json
+
+{
+  "name": "Зал 1",
+  "rows": 3,
+  "seatsPerRow": 5
+}
+
+### List halls
+GET {{baseUrl}}/halls
+
+### Get a hall with its 15 seats
+GET {{baseUrl}}/halls/{{createHall.response.body.$.id}}
+
+### Invalid hall create (400)
+POST {{baseUrl}}/halls
+Content-Type: application/json
+
+{
+  "name": "Зал з помилкою",
+  "rows": 0,
+  "seatsPerRow": 5
+}
+
+### Create a hall with a duplicate name (409)
+POST {{baseUrl}}/halls
+Content-Type: application/json
+
+{
+  "name": "Зал 1",
+  "rows": 2,
+  "seatsPerRow": 4
+}
+
+### Get an unknown hall (404)
+GET {{baseUrl}}/halls/{{$guid}}
+
+### Create an unused hall for the successful delete example
+# @name createUnusedHall
+POST {{baseUrl}}/halls
+Content-Type: application/json
+
+{
+  "name": "Зал без сеансів",
+  "rows": 1,
+  "seatsPerRow": 2
+}
+
+### Delete a hall with no showings (204)
+DELETE {{baseUrl}}/halls/{{createUnusedHall.response.body.$.id}}
+
+### Delete an unknown hall (404)
+DELETE {{baseUrl}}/halls/{{$guid}}
+
+### Create a showing
+# @name createShowing
+POST {{baseUrl}}/showings
+Content-Type: application/json
+
+{
+  "filmId": "{{createFilm.response.body.$.id}}",
+  "hallId": "{{createHall.response.body.$.id}}",
+  "startsAt": "2099-12-31T23:00:00.000Z",
+  "price": 12500
+}
+
+### Invalid showing body (400)
+POST {{baseUrl}}/showings
+Content-Type: application/json
+
+{
+  "filmId": "{{createFilm.response.body.$.id}}",
+  "hallId": "{{createHall.response.body.$.id}}",
+  "startsAt": "31/12/2099",
+  "price": 0
+}
+
+### Showing with an unknown film (400)
+POST {{baseUrl}}/showings
+Content-Type: application/json
+
+{
+  "filmId": "{{$guid}}",
+  "hallId": "{{createHall.response.body.$.id}}",
+  "startsAt": "2099-12-31T23:00:00.000Z",
+  "price": 12500
+}
+
+### Showing with an unknown hall (400)
+POST {{baseUrl}}/showings
+Content-Type: application/json
+
+{
+  "filmId": "{{createFilm.response.body.$.id}}",
+  "hallId": "{{$guid}}",
+  "startsAt": "2099-12-31T23:00:00.000Z",
+  "price": 12500
+}
+
+### Showing with a past start time (400)
+POST {{baseUrl}}/showings
+Content-Type: application/json
+
+{
+  "filmId": "{{createFilm.response.body.$.id}}",
+  "hallId": "{{createHall.response.body.$.id}}",
+  "startsAt": "2000-01-01T12:00:00.000Z",
+  "price": 12500
+}
+
+### Showing with a non-integer price (400)
+POST {{baseUrl}}/showings
+Content-Type: application/json
+
+{
+  "filmId": "{{createFilm.response.body.$.id}}",
+  "hallId": "{{createHall.response.body.$.id}}",
+  "startsAt": "2099-12-31T23:00:00.000Z",
+  "price": 12500.5
+}
+
+### List all showings
+GET {{baseUrl}}/showings
+
+### Filter showings by film
+GET {{baseUrl}}/showings?filmId={{createFilm.response.body.$.id}}
+
+### Filter showings by date
+GET {{baseUrl}}/showings?date=2099-12-31
+
+### Filter showings by film and date
+GET {{baseUrl}}/showings?filmId={{createFilm.response.body.$.id}}&date=2099-12-31
+
+### Invalid date filter (400)
+GET {{baseUrl}}/showings?date=31-12-2099
+
+### Get a showing
+GET {{baseUrl}}/showings/{{createShowing.response.body.$.id}}
+
+### Get an unknown showing (404)
+GET {{baseUrl}}/showings/{{$guid}}
+
+### Get the showing seat map
+GET {{baseUrl}}/showings/{{createShowing.response.body.$.id}}/seats
+
+### Get seat map for an unknown showing (404)
+GET {{baseUrl}}/showings/{{$guid}}/seats
+
+### Delete a film that is still used by a showing (409)
+DELETE {{baseUrl}}/films/{{createFilm.response.body.$.id}}
+
+### Delete a hall that is still used by a showing (409)
+DELETE {{baseUrl}}/halls/{{createHall.response.body.$.id}}
+
+### List all bookings (initially empty)
+GET {{baseUrl}}/bookings
+
+### Create a booking for two seats
+# @name createBooking
+POST {{baseUrl}}/showings/{{createShowing.response.body.$.id}}/bookings
+Content-Type: application/json
+
+{
+  "seats": [
+    { "row": 1, "seat": 1 },
+    { "row": 1, "seat": 2 }
+  ]
+}
+
+### Create a booking with no seats (400)
+POST {{baseUrl}}/showings/{{createShowing.response.body.$.id}}/bookings
+Content-Type: application/json
+
+{
+  "seats": []
+}
+
+### Create a booking with a malformed seat (400)
+POST {{baseUrl}}/showings/{{createShowing.response.body.$.id}}/bookings
+Content-Type: application/json
+
+{
+  "seats": [{ "row": 1 }]
+}
+
+### Create a booking with a repeated seat (400)
+POST {{baseUrl}}/showings/{{createShowing.response.body.$.id}}/bookings
+Content-Type: application/json
+
+{
+  "seats": [
+    { "row": 1, "seat": 3 },
+    { "row": 1, "seat": 3 }
+  ]
+}
+
+### Create a booking for a seat outside the hall layout (400)
+POST {{baseUrl}}/showings/{{createShowing.response.body.$.id}}/bookings
+Content-Type: application/json
+
+{
+  "seats": [{ "row": 4, "seat": 1 }]
+}
+
+### Create a booking for a seat number outside the hall layout (400)
+POST {{baseUrl}}/showings/{{createShowing.response.body.$.id}}/bookings
+Content-Type: application/json
+
+{
+  "seats": [{ "row": 1, "seat": 6 }]
+}
+
+### Book an occupied seat and one free seat (409, neither seat is added)
+POST {{baseUrl}}/showings/{{createShowing.response.body.$.id}}/bookings
+Content-Type: application/json
+
+{
+  "seats": [
+    { "row": 1, "seat": 1 },
+    { "row": 1, "seat": 3 }
+  ]
+}
+
+### Booking for an unknown showing (404)
+POST {{baseUrl}}/showings/{{$guid}}/bookings
+Content-Type: application/json
+
+{
+  "seats": [{ "row": 1, "seat": 1 }]
+}
+
+### The free seat from the rejected request is still available
+# @name createSecondBooking
+POST {{baseUrl}}/showings/{{createShowing.response.body.$.id}}/bookings
+Content-Type: application/json
+
+{
+  "seats": [{ "row": 1, "seat": 3 }]
+}
+
+### List bookings for the showing
+GET {{baseUrl}}/showings/{{createShowing.response.body.$.id}}/bookings
+
+### List bookings for an unknown showing (404)
+GET {{baseUrl}}/showings/{{$guid}}/bookings
+
+### List all bookings
+GET {{baseUrl}}/bookings
+
+### Confirm occupied seats in the seat map
+GET {{baseUrl}}/showings/{{createShowing.response.body.$.id}}/seats
+
+### Cancel the first booking and release its seats (204)
+DELETE {{baseUrl}}/bookings/{{createBooking.response.body.$.id}}
+
+### Delete an unknown booking (404)
+DELETE {{baseUrl}}/bookings/{{$guid}}
+
+### Confirm the cancelled seats are available again
+GET {{baseUrl}}/showings/{{createShowing.response.body.$.id}}/seats
